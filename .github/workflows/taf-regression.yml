@@ -20,3 +20,5 @@ jobs:
         run: node tests/pdf-parameters.cjs
       - name: Validar avaliação física e índices TAF
         run: node tests/evaluation-regression.cjs
+      - name: Validar recuperação de senha
+        run: node tests/password-recovery.cjs
