@@ -492,14 +492,25 @@ async function init(){
 function initProg(){for(let i=1;i<=totalA;i++)$('#prog').insertAdjacentHTML('beforeend','<div class="p"></div>');renderA()}
 function renderA(){document.querySelectorAll('#avaliacao .step').forEach((x,i)=>x.classList.toggle('active',i===aStep-1));[...$('#prog').children].forEach((x,i)=>x.classList.toggle('on',i<aStep));$('#stepLabel').textContent=`Etapa ${aStep} de ${totalA}`;$('#prevA').style.visibility=aStep===1?'hidden':'visible';$('#nextA').textContent=aStep===totalA?'Salvar avaliação':'Continuar';if(aStep===5)makeDiag()}
 function evalObj(){return Object.fromEntries(new FormData($('#evalForm')).entries())}
-function score(d){let s=30;if(d.corrida_2400)s+=12;if(+d.barra>=5)s+=15;else if(+d.barra>0)s+=8;if(+d.abdominal>=30)s+=15;else if(+d.abdominal>0)s+=8;if(+d.flexao>=20)s+=8;else if(+d.flexao>0)s+=4;if(+d.dias_treino>=3)s+=10;if(['Boa','Acompanho nutricionista'].includes(d.alimentacao))s+=5;if(d.hidratacao==='Boa')s+=5;return Math.min(100,s)}
-function makeDiag(){let d=evalObj(),s=score(d),level=s>=80?'Avançado':s>=60?'Intermediário':'Base em construção';$('#diag').innerHTML=`<div class="score">${s}/100</div><span class="tag gold">${level}</span><div class="metric"><span>Corrida 2400m</span><b>${d.corrida_tempo?`${d.corrida_distancia||'?'} m • ${d.corrida_tempo}`:(d.corrida_2400||'—')}</b></div><div class="metric"><span>Barra</span><b>${d.barra||0} rep.</b></div><div class="metric"><span>Abdominal</span><b>${d.abdominal||0} rep.</b></div><div class="metric"><span>Flexões</span><b>${d.flexao||0} rep.</b></div>`}
-$('#nextA').onclick=()=>{if(aStep<totalA){aStep++;renderA()}else saveEvaluation()};$('#prevA').onclick=()=>{if(aStep>1){aStep--;renderA()}};
+function score(d){let s=30;if((Number(d.corrida_distancia)>0&&parseRunSeconds(d.corrida_tempo)!=null)||parseRunSeconds(d.corrida_2400)!=null)s+=12;if(+d.barra>=5)s+=15;else if(+d.barra>0)s+=8;if(+d.abdominal>=30)s+=15;else if(+d.abdominal>0)s+=8;if(+d.flexao>=20)s+=8;else if(+d.flexao>0)s+=4;if(+d.dias_treino>=3)s+=10;if(['Boa','Acompanho nutricionista'].includes(d.alimentacao))s+=5;if(d.hidratacao==='Boa')s+=5;return Math.min(100,s)}
+function makeDiag(){let d=evalObj(),s=score(d),level=s>=80?'Avançado':s>=60?'Intermediário':'Base em construção';$('#diag').innerHTML=`<div class="score">${s}/100</div><span class="tag gold">${level}</span><div class="metric"><span>Corrida avaliada</span><b>${esc(d.corrida_tempo?`${d.corrida_distancia||'?'} m • ${d.corrida_tempo}`:(d.corrida_2400||'—'))}</b></div><div class="metric"><span>Barra</span><b>${esc(d.barra===''||d.barra==null?'—':d.barra)} rep.</b></div><div class="metric"><span>Abdominal</span><b>${esc(d.abdominal===''||d.abdominal==null?'—':d.abdominal)} rep.</b></div><div class="metric"><span>Flexões</span><b>${esc(d.flexao===''||d.flexao==null?'—':d.flexao)} rep.</b></div>`}
+function validateEvaluationStep(step){
+ const fields=[...document.querySelectorAll('#avaliacao .step')][step-1]?.querySelectorAll('input,select,textarea')||[];
+ for(const field of fields){if(!field.checkValidity()){if(aStep!==step){aStep=step;renderA()}field.reportValidity();return false}}
+ return true;
+}
+$('#nextA').onclick=()=>{if(!validateEvaluationStep(aStep))return;if(aStep<totalA){aStep++;renderA()}else saveEvaluation()};$('#prevA').onclick=()=>{if(aStep>1){aStep--;renderA()}};
 async function saveEvaluation(){
  if(savingEvaluation)return;
  if(!session)return startProtected('avaliacao');
  let d=evalObj();
- if(!d.nome||!d.whatsapp||!d.idade||!d.declaracao)return toast('Preencha os campos obrigatórios e aceite a declaração.');
+ for(let step=1;step<=totalA;step++)if(!validateEvaluationStep(step))return;
+ if(!d.nome?.trim()||!d.whatsapp?.trim()||!d.idade||!d.declaracao)return toast('Preencha os campos obrigatórios e aceite a declaração.');
+ for(const [distance,time,label] of [[d.corrida_distancia,d.corrida_tempo,'corrida'],[d.natacao_distancia,d.natacao_tempo,'natação']]){
+  if((distance||String(time||'').trim())&&(!(Number(distance)>0)||parseRunSeconds(time)==null))return toast('Informe distância e tempo válidos para '+label+'.');
+ }
+ const selectedFile=$('#edital').files[0];
+ if(selectedFile&&(selectedFile.type!=='application/pdf'||selectedFile.size>10*1024*1024||selectedFile.size===0))return toast('Selecione um PDF válido de até 10 MB.');
  let btn=$('#nextA');savingEvaluation=true;if(btn){btn.disabled=true;btn.textContent='Salvando...'}
  try{
   let aluno=await ensureStudent();if(!aluno)throw new Error('Não foi possível localizar seu cadastro.');
@@ -509,7 +520,7 @@ async function saveEvaluation(){
   let meta={sexo_taf:d.sexo_taf||'',corrida_distancia:+d.corrida_distancia||null,corrida_tempo:d.corrida_tempo||'',barra_isometria_seg:d.barra_isometria_seg!==''?Number(d.barra_isometria_seg):null,shuttle_seg:d.shuttle_seg!==''?Number(d.shuttle_seg):null,natacao_distancia:+d.natacao_distancia||null,natacao_tempo:d.natacao_tempo||''};
   let obs=`TAF_META:${JSON.stringify(meta)}\n${d.observacoes||''}`;
   let corrida2400=(Number(d.corrida_distancia)===2400?d.corrida_tempo:null);
-  let {error}=await sb.from('avaliacoes').insert({aluno_id:aluno.id,corrida_2400:corrida2400||null,barra:+d.barra||0,abdominal:+d.abdominal||0,flexao:+d.flexao||0,frequencia_corrida:d.frequencia_corrida||null,dias_treino:+d.dias_treino||0,musculacao:d.musculacao||null,alimentacao:d.alimentacao||null,hidratacao:d.hidratacao||null,dificuldade:d.dificuldade||null,observacoes:obs,score:sc});
+  let {error}=await sb.from('avaliacoes').insert({aluno_id:aluno.id,corrida_2400:corrida2400||null,barra:optionalNonnegative(d.barra),abdominal:optionalNonnegative(d.abdominal),flexao:optionalNonnegative(d.flexao),frequencia_corrida:d.frequencia_corrida||null,dias_treino:+d.dias_treino||0,musculacao:d.musculacao||null,alimentacao:d.alimentacao||null,hidratacao:d.hidratacao||null,dificuldade:d.dificuldade||null,observacoes:obs,score:sc});
   if(error)throw new Error('Erro ao salvar avaliação: '+error.message);
   let editalId=null,f=$('#edital').files[0];
   if(f){
@@ -528,7 +539,8 @@ async function saveEvaluation(){
    }
   }
   let now=new Date().toISOString();
-  await sb.from('termos').insert({aluno_id:aluno.id,aceito:true,texto_versao:'V5.3-2026-09',aceito_em:now});
+  const {error:termErr}=await sb.from('termos').insert({aluno_id:aluno.id,aceito:true,texto_versao:'V5.3-2026-09',aceito_em:now});
+  if(termErr)throw new Error('Avaliação registrada, mas o aceite do termo não foi salvo. Contate a equipe: '+termErr.message);
   makeContract({...d,score:sc,created:new Date().toLocaleString('pt-BR')});
   toast('Avaliação registrada com sucesso!');
   if(editalId){toast('Edital recebido. Iniciando análise automática...');analyzeEdital(editalId,true)}
@@ -541,24 +553,36 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&l
 async function scheduleSim(){
  if(savingSchedule)return;
  if(!session)return startProtected('simulado');
- let aluno=await ensureStudent(),data=$('#simData').value,hora=$('#simHora').value,tipo=$('#simTipo').value;
- if(!data)return toast('Escolha uma data.');
+ const data=$('#simData').value,hora=$('#simHora').value,tipo=$('#simTipo').value,cidade=$('#simCidade').value;
+ if(!data||data<localYMD())return toast('Escolha uma data a partir de hoje.');
+ if(!['Aracaju/SE','São Bernardo do Campo/SP'].includes(cidade))return toast('Selecione a cidade do simulado.');
+ if(hora&&data===localYMD()){const now=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());if(hora<=now)return toast('Escolha um horário futuro.')}
  savingSchedule=true;
  try{
-  let q=sb.from('agendamentos').select('id').eq('aluno_id',aluno.id).eq('data_simulado',data).eq('tipo',tipo);
+  const aluno=await ensureStudent();if(!aluno)throw new Error('Não foi possível localizar seu cadastro.');
+  let q=sb.from('agendamentos').select('id').eq('aluno_id',aluno.id).eq('data_simulado',data).eq('tipo',tipo).eq('cidade_simulado',cidade);
   q=hora?q.eq('hora_simulado',hora):q.is('hora_simulado',null);
   let {data:dup,error:dupErr}=await q.limit(1);
   if(dupErr)throw dupErr;
   if(dup?.length){$('#simMsg').textContent='Esse agendamento já existe.';return toast('Esse agendamento já existe.')}
-  let {error}=await sb.from('agendamentos').insert({aluno_id:aluno.id,data_simulado:data,hora_simulado:hora||null,tipo,status:'aguardando'});
+  let {error}=await sb.from('agendamentos').insert({aluno_id:aluno.id,data_simulado:data,hora_simulado:hora||null,tipo,cidade_simulado:cidade,status:'aguardando'});
   if(error)throw error;
-  $('#simMsg').textContent=`Solicitação registrada para ${data}${hora?' às '+hora:''}. Aguarde a confirmação da equipe.`;
+  $('#simMsg').textContent=`Solicitação registrada para ${data}${hora?' às '+hora:''} em ${cidade}. Aguarde a confirmação da equipe.`;
   toast('Agendamento solicitado!')
  }catch(e){toast('Erro ao solicitar: '+(e?.message||e))}
  finally{savingSchedule=false}
 }
 function normProofName(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function parseRunSeconds(v){if(!v)return null;let s=String(v).trim();let m=s.match(/^(\d{1,2})[:'m]\s*(\d{1,2})(?:[.,](\d+))?/i);if(m)return (+m[1]*60)+(+m[2])+(m[3]?Number("0."+m[3]):0);let n=Number(s.replace(',','.'));return Number.isFinite(n)?n:null}
+function parseRunSeconds(v){
+ if(v==null)return null;
+ const s=String(v).trim();
+ const m=s.match(/^(\d+)[:'m]\s*(\d{1,2})(?:[.,](\d+))?$/i);
+ if(m){const seconds=Number(m[2])+Number('0.'+(m[3]||'0'));const total=Number(m[1])*60+seconds;return seconds<60&&Number.isFinite(total)&&total>0?total:null}
+ if(!/^\d+(?:[.,]\d+)?$/.test(s))return null;
+ const n=Number(s.replace(',','.'));return Number.isFinite(n)&&n>0?n:null;
+}
+function optionalNonnegative(v){if(v==null||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null}
+function compatibleMeasurement(me,target){return me.value!=null&&target.value!=null&&Number.isFinite(me.value)&&Number.isFinite(target.value)&&me.kind===target.kind&&me.unit===target.unit}
 function tafMeta(av){
  let raw=String(av?.observacoes||'');
  let m=raw.match(/^TAF_META:(\{.*\})(?:\n|$)/);
@@ -589,9 +613,9 @@ function studentResultFor(req,av){
    let v=m.barra_isometria_seg;
    return v!=null&&v!==''?{value:Number(v),unit:'s',kind:'higher'}:{value:null,unit:'s',kind:'higher',reason:'Ainda não avaliado: registre o tempo de isometria na barra.'};
  }
- if(n.includes('barra')&&target.unit==='rep.')return {value:Number(av?.barra||0),unit:'rep.',kind:'higher'};
- if(n.includes('abdominal')&&target.unit==='rep.')return {value:Number(av?.abdominal||0),unit:'rep.',kind:'higher'};
- if(n.includes('flex')&&target.unit==='rep.')return {value:Number(av?.flexao||0),unit:'rep.',kind:'higher'};
+ if(n.includes('barra')&&target.unit==='rep.')return {value:optionalNonnegative(av?.barra),unit:'rep.',kind:'higher'};
+ if(n.includes('abdominal')&&target.unit==='rep.')return {value:optionalNonnegative(av?.abdominal),unit:'rep.',kind:'higher'};
+ if(n.includes('flex')&&target.unit==='rep.')return {value:optionalNonnegative(av?.flexao),unit:'rep.',kind:'higher'};
 
  if(n.includes('shuttle')||n.includes('ir e vir')){
    let v=m.shuttle_seg;
@@ -600,7 +624,7 @@ function studentResultFor(req,av){
 
  if(n.includes('natac')){
    let reqDist=dist||Number(req.distancia_metros||0),myDist=Number(m.natacao_distancia||0),sec=parseRunSeconds(m.natacao_tempo);
-   if(reqDist&&myDist&&reqDist!==myDist)return {value:null,unit:'s',kind:'lower',reason:`Ainda não avaliado nesta distância: o edital exige ${reqDist} m e o resultado registrado é de ${myDist} m.`};
+   if(reqDist&&myDist!==reqDist)return {value:null,unit:'s',kind:'lower',reason:`Ainda não avaliado nesta distância: o edital exige ${reqDist} m e o resultado registrado é de ${myDist} m.`};
    return sec!=null?{value:sec,unit:'s',kind:'lower',display:m.natacao_tempo}:{value:null,unit:'s',kind:'lower',reason:'Ainda não avaliado: registre o tempo da natação.'};
  }
 
@@ -614,10 +638,10 @@ function studentResultFor(req,av){
  }
  return {value:null,unit:'',kind:null,reason:'Ainda não avaliado: esta prova não possui resultado compatível registrado.'}
 }
-function formatSeconds(v){v=Number(v);if(!Number.isFinite(v))return '—';let m=Math.floor(v/60),s=v%60;let ss=(Math.round(s*100)/100).toFixed(s%1?2:0);if(s<10)ss='0'+ss;return `${m}:${ss}`}
+function formatSeconds(v){v=Number(v);if(!Number.isFinite(v))return '—';let total=Math.round(v*100),m=Math.floor(total/6000),s=(total%6000)/100;let ss=s.toFixed(s%1?2:0);if(s<10)ss='0'+ss;return `${m}:${ss}`}
 function compareReq(req,av){
  let me=studentResultFor(req,av),target=requirementTarget(req);
- if(me.value==null||target.value==null||!me.kind)return {cls:'statusWarn',text:me.reason||'Ainda não avaliado'};
+ if(!compatibleMeasurement(me,target))return {cls:'statusWarn',text:me.reason||'Ainda não avaliado: medição ou unidade incompatível com o edital.'};
  let ok=me.kind==='lower'?me.value<=target.value:me.value>=target.value;
  let diff=Math.abs(me.value-target.value);
  let mine=me.display||(me.unit==='s'?formatSeconds(me.value):`${me.value} ${me.unit}`);
@@ -627,7 +651,7 @@ function compareReq(req,av){
 function situationFor(req,av){
  let me=studentResultFor(req,av),target=requirementTarget(req);
  let mine=me.value==null?'—':(me.display||(me.unit==='s'?formatSeconds(me.value):`${me.value} ${me.unit}`.trim()));
- if(me.value==null||target.value==null||!me.kind)return {state:'warn',status:me.reason||'Ainda não avaliado',priority:'Realizar avaliação',priorityCls:'priorityMedium',mine,target:target.display||'—',difference:'—'};
+ if(!compatibleMeasurement(me,target))return {state:'warn',status:me.reason||'Ainda não avaliado: medição ou unidade incompatível com o edital.',priority:'Realizar avaliação',priorityCls:'priorityMedium',mine,target:target.display||'—',difference:'—'};
  let ok=me.kind==='lower'?me.value<=target.value:me.value>=target.value;
  let signed=me.kind==='lower'?(target.value-me.value):(me.value-target.value);
  let abs=Math.abs(signed);
@@ -882,7 +906,7 @@ async function loadArea(){
  e=e||[];a=a||[];
  $('#myEval').textContent=e.length;$('#mySched').textContent=a.length;$('#myScore').textContent=e[0]?.score??'—';$('#myStatus').textContent=a[0]?.status||'Ativo';
  $('#myEvalList').innerHTML=e.length?e.map(x=>`<div class="item"><b>Score ${x.score}/100</b><div class="small">${new Date(x.criado_em).toLocaleString('pt-BR')} • Barra ${x.barra||0} • Abdominal ${x.abdominal||0} • Flexões ${x.flexao||0}</div></div>`).join(''):'<div class="muted">Nenhuma avaliação registrada.</div>';
- $('#mySchedList').innerHTML=a.length?a.map(x=>`<div class="item"><b>${esc(x.tipo||'Simulado')}</b><div class="small">${x.data_simulado} ${x.hora_simulado||''} • ${x.status}</div></div>`).join(''):'<div class="muted">Nenhum agendamento.</div>';
+ $('#mySchedList').innerHTML=a.length?a.map(x=>`<div class="item"><b>${esc(x.tipo||'Simulado')}</b><div class="small">${esc(x.data_simulado)} ${esc(x.hora_simulado||'')} • ${esc(x.cidade_simulado||'Cidade não registrada')} • ${esc(x.status)}</div></div>`).join(''):'<div class="muted">Nenhum agendamento.</div>';
  if(edErr){$('#editalResumo').textContent='Não foi possível carregar o edital.';return}
  if(!edital){$('#editalStatus').textContent='Sem edital';$('#editalResumo').textContent='Envie um edital em PDF na avaliação para iniciar a análise.';renderRequirements([],e[0]);renderSituation([],e[0]);return}
  let status=edital.status_analise||'pendente';$('#editalStatus').textContent=status.replaceAll('_',' ');
