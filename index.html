@@ -282,7 +282,7 @@ body.staff-mode .wrap,body.staff-mode .topin{max-width:1490px}
     </div>
     <div class="profPane" id="prof-tab-alunos" role="tabpanel">
       <div class="card profPanel"><div class="profPanelHead"><div><div class="eyebrow">CARTEIRA DE ALUNOS</div><h2>Alunos sob sua responsabilidade</h2><p class="small">Acesso restrito aos vínculos ativos do professor.</p></div><span id="profStudentCount" class="tag gold">—</span></div>
-        <div class="field"><label for="adminSearch">Pesquisar por nome ou concurso</label><input id="adminSearch" type="search" placeholder="Nome do aluno ou concurso" oninput="renderAdminList()"></div><div id="adminList" class="profStudentList"><div class="muted">Carregando alunos…</div></div><div id="profComplianceBox" aria-live="polite" style="margin-top:18px"></div>
+        <div class="field"><label for="adminSearch">Pesquisar por nome ou concurso</label><input id="adminSearch" type="search" placeholder="Nome do aluno ou concurso" oninput="renderAdminList()"></div><div id="adminList" class="profStudentList"><div class="muted">Carregando alunos…</div></div><div id="profEdictReview" aria-live="polite" style="margin-top:18px"></div><div id="profComplianceBox" aria-live="polite" style="margin-top:18px"></div>
       </div>
     </div>
     <div class="profPane" id="prof-tab-treinos" role="tabpanel">
@@ -746,7 +746,7 @@ async function analyzeEdital(editalId,silent=false){
  analyzingEdital=true;let btn=$('#btnAnalyze');if(btn){btn.disabled=true;btn.textContent='Analisando...'}
  try{
   let {data,error}=await sb.functions.invoke('analisar-edital',{body:{edital_id:editalId}});
-  if(error)throw error;
+  if(error){let msg=error.message;try{const body=await error.context?.json?.();if(body?.error)msg=body.error}catch{}throw new Error(msg)}
   if(!data?.ok)throw new Error(data?.error||'A análise não pôde ser concluída.');
   if(!silent)toast(`Edital analisado: ${data.quantidade_provas||0} requisito(s) encontrado(s).`);
   if(currentAluno?.id)await refreshAdaptiveIntelligence(currentAluno.id,true);
@@ -878,7 +878,7 @@ async function generateAITraining(alunoId,baseId=null,obs=''){
   for(const ed of editais){const {count,error:countErr}=await sb.from('requisitos_taf').select('id',{count:'exact',head:true}).eq('edital_id',ed.id);if(countErr)throw countErr;if(count>0){editalId=ed.id;break}}
   if(!editalId)throw new Error('Nenhuma prova estruturada foi localizada nos editais concluídos.');
   const {data,error}=await sb.functions.invoke('gerar-treino-ia',{body:{aluno_id:alunoId,edital_id:editalId,treino_id_base:baseId,observacao_professor:obs}});
-  if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Falha na geração.');
+  if(error){let msg=error.message;try{const body=await error.context?.json?.();if(body?.error)msg=body.error}catch{}throw new Error(msg)}if(!data?.ok)throw new Error(data?.error||'Falha na geração.');
   toast('Rascunho gerado. Revisão obrigatória antes da publicação.');
   await loadAIQueue();showProfTab('treinos');await openAITrainingReview(data.treino_id);
  }catch(e){console.error('Treino IA',e);toast('Treino IA: '+(e?.message||e))}
@@ -1053,7 +1053,37 @@ async function loadAdmin(){
 function renderAdminList(){
  const q=($('#adminSearch')?.value||'').toLocaleLowerCase('pt-BR');
  const arr=adminCache.filter(x=>`${x.nome||''} ${x.concurso||''}`.toLocaleLowerCase('pt-BR').includes(q));
- $('#adminList').innerHTML=arr.length?arr.map(x=>`<div class="item"><div class="itemTop"><b>${esc(x.nome||'Aluno')}</b><span class="tag gold">${esc(x.concurso||'Sem concurso')}</span></div><div class="small" style="margin-top:7px">${esc([x.cidade,x.estado].filter(Boolean).join(' • ')||'Local não informado')}</div><div class="actions"><button class="btn primary" onclick="generateAITraining('${x.id}')">✨ Gerar treino IA</button><button class="btn" onclick="showV574StudentProgress('${x.id}')">📊 Aderência</button><button class="btn" onclick="showProfTab('resultados');$('#profMapStudent').value='${x.id}';loadProfessorMap('${x.id}')">🧭 Mapa</button><button class="btn" onclick="$('#profReportStudent').value='${x.id}';showProfTab('ferramentas')">📄 Relatório</button></div></div>`).join(''):'<div class="muted">Nenhum aluno correspondente encontrado.</div>';
+ $('#adminList').innerHTML=arr.length?arr.map(x=>`<div class="item"><div class="itemTop"><b>${esc(x.nome||'Aluno')}</b><span class="tag gold">${esc(x.concurso||'Sem concurso')}</span></div><div class="small" style="margin-top:7px">${esc([x.cidade,x.estado].filter(Boolean).join(' • ')||'Local não informado')}</div><div class="actions"><button class="btn primary" onclick="generateAITraining('${x.id}')">✨ Gerar treino IA</button><button class="btn" onclick="reviewStudentEdict('${x.id}')">Revisar edital</button><button class="btn" onclick="showV574StudentProgress('${x.id}')">📊 Aderência</button><button class="btn" onclick="showProfTab('resultados');$('#profMapStudent').value='${x.id}';loadProfessorMap('${x.id}')">🧭 Mapa</button><button class="btn" onclick="$('#profReportStudent').value='${x.id}';showProfTab('ferramentas')">📄 Relatório</button></div></div>`).join(''):'<div class="muted">Nenhum aluno correspondente encontrado.</div>';
+}
+let edictReviewVersion=0;
+async function reviewStudentEdict(alunoId){
+ if(!session||!isStaff()||!adminAllowedAlunoIds.includes(alunoId))return toast('Aluno sem vínculo autorizado.');
+ const panel=$('#profEdictReview'),userId=session.user.id,version=++edictReviewVersion;
+ const valid=()=>session?.user.id===userId&&isStaff()&&version===edictReviewVersion&&adminAllowedAlunoIds.includes(alunoId);
+ panel.textContent='Carregando edital...';
+ try{
+  const {data:edital,error}=await sb.from('editais').select('id,nome_arquivo,caminho_storage,status_analise,taf_encontrado,resumo_taf').eq('aluno_id',alunoId).order('criado_em',{ascending:false}).limit(1).maybeSingle();
+  if(!valid())return;if(error)throw error;
+  if(!edital){panel.textContent='Este aluno ainda não enviou um edital.';return}
+  const {data:reqs,error:reqErr}=await sb.from('requisitos_taf').select('nome_prova,sexo,faixa_etaria,categoria,distancia_metros,tempo_limite_segundos,repeticoes_minimas,marca_minima,unidade,criterio,pagina_edital,trecho_edital,revisado').eq('edital_id',edital.id).order('nome_prova');
+  if(!valid())return;if(reqErr)throw reqErr;
+  panel.replaceChildren();const card=document.createElement('div');card.className='card';
+  const h=document.createElement('h3');h.textContent='Revisão do edital • '+(edital.nome_arquivo||'PDF');card.append(h);
+  const summary=document.createElement('p');summary.textContent='Situação: '+(edital.status_analise||'pendente')+' — '+(edital.resumo_taf||'Sem resumo.');card.append(summary);
+  const signed=await sb.storage.from('EDITAIS').createSignedUrl(edital.caminho_storage,300);
+  if(!valid())return;
+  const link=document.createElement('a');link.className='btn';link.textContent='Abrir PDF original';
+  if(!signed.error&&signed.data?.signedUrl){link.href=signed.data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';card.append(link)}
+  else{const p=document.createElement('p');p.textContent='PDF original indisponível. Não confirme sem conferir o documento.';card.append(p)}
+  for(const row of reqs||[]){const item=document.createElement('div');item.className='item';const title=document.createElement('b');title.textContent=row.nome_prova;item.append(title);const detail=document.createElement('p');detail.className='small';detail.textContent=[row.sexo,row.faixa_etaria,row.categoria,row.distancia_metros!=null?row.distancia_metros+' m':null,row.tempo_limite_segundos!=null?row.tempo_limite_segundos+' s':null,row.repeticoes_minimas!=null?row.repeticoes_minimas+' repetições':null,row.marca_minima!=null?row.marca_minima+' '+(row.unidade||''):null,row.criterio,row.pagina_edital?'Página '+row.pagina_edital:null].filter(Boolean).join(' • ');item.append(detail);const quote=document.createElement('p');quote.className='small';quote.textContent=row.trecho_edital||'Trecho não identificado';item.append(quote);card.append(item)}
+  if(!reqs?.length){const p=document.createElement('p');p.textContent='Nenhum requisito extraído. O aluno deve solicitar nova análise.';card.append(p)}
+  if(reqs?.length&&edital.taf_encontrado&&['revisao_necessaria','concluida'].includes(edital.status_analise)&&!signed.error&&signed.data?.signedUrl){
+   const label=document.createElement('label');label.style.display='block';label.style.marginTop='14px';const check=document.createElement('input');check.type='checkbox';label.append(check,document.createTextNode(' Conferi o PDF original e todos os requisitos exibidos, inclusive categorias, índices e regras.'));card.append(label);
+   const btn=document.createElement('button');btn.type='button';btn.className='btn gold';btn.textContent='Confirmar revisão do edital';btn.disabled=true;check.onchange=()=>{btn.disabled=!check.checked};
+   btn.onclick=async()=>{if(!valid()||!check.checked)return;btn.disabled=true;try{const {error}=await sb.rpc('confirmar_edital_taf',{p_edital:edital.id});if(error)throw error;if(valid()){toast('Revisão confirmada. Edital liberado para geração de treino.');await reviewStudentEdict(alunoId)}}catch(e){toast('Não foi possível confirmar: '+(e.message||e));btn.disabled=false}};card.append(btn);
+  }
+  panel.append(card);panel.scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){if(valid())panel.textContent='Falha ao carregar edital: '+(e.message||e)}
 }
 async function loadProfessorMap(id){
  const sum=$('#profMapSummary'),grid=$('#profMapItems');grid.innerHTML='';
