@@ -18,3 +18,5 @@ jobs:
         run: node tests/auth-routes.cjs
       - name: Validar parâmetros do manual de treino
         run: node tests/pdf-parameters.cjs
+      - name: Validar avaliação física e índices TAF
+        run: node tests/evaluation-regression.cjs
