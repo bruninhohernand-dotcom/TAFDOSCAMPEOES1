@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '../assets/taf-guia-v575.js'), 'utf8');
+const match = source.match(/const parametros=\[[\s\S]*?\]\.filter\(function\(x\)\{([^{}]*)\}\)/);
+assert.ok(match, 'Regra de filtragem do PDF não localizada');
+const filter = vm.runInNewContext('(function(x){' + match[1] + '})');
+const input = [['Carga', 0], ['Descanso', '0'], ['Séries', 3], ['Distância', ' '], ['Tempo', null], ['RPE', undefined], ['Ritmo', '']];
+assert.deepEqual(input.filter(filter), input.slice(0, 3));
+console.log('PASS: parâmetros de PDF preservam zeros e descartam campos vazios');
