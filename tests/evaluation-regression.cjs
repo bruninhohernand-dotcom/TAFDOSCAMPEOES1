@@ -1,0 +1,24 @@
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm'), assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const scripts=[...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+for(const script of scripts)if(script[1].trim())new vm.Script(script[1]);
+function get(name){const start=source.indexOf('function '+name+'(');assert.ok(start>=0,name);const brace=source.indexOf('{',start);let depth=1,i=brace+1;for(;depth;i++){if(source[i]==='{')depth++;if(source[i]==='}')depth--}return source.slice(start,i)}
+const context=vm.createContext({});
+vm.runInContext(['parseRunSeconds','optionalNonnegative','compatibleMeasurement','score','normProofName','tafMeta','requirementTarget','studentResultFor','formatSeconds','compareReq','situationFor'].map(get).join('\n'),context);
+const p=context.parseRunSeconds;
+assert.equal(p('12:30'),750);assert.equal(p('1:02,5'),62.5);assert.equal(p('12,5'),12.5);
+for(const bad of ['','0','1:60','12:30abc','-1','Infinity','1e3'])assert.equal(p(bad),null,bad);
+assert.equal(context.optionalNonnegative(''),null);assert.equal(context.optionalNonnegative(0),0);
+assert.equal(context.score({corrida_distancia:2400,corrida_tempo:'12:30'}),42);
+assert.equal(context.score({corrida_distancia:2400,corrida_tempo:'12:99'}),30);
+assert.equal(context.formatSeconds(59.999),'1:00');
+const barra={nome_prova:'Barra fixa',repeticoes_minimas:5};
+assert.equal(context.compareReq(barra,null).cls,'statusWarn');
+assert.equal(context.compareReq(barra,{barra:0}).cls,'statusBad');
+assert.equal(context.compareReq(barra,{barra:5}).cls,'statusOk');
+const corrida={nome_prova:'Corrida',marca_minima:2400,unidade:'m'};
+const av={observacoes:'TAF_META:{"corrida_distancia":2400,"corrida_tempo":"12:30"}'};
+assert.equal(context.compareReq(corrida,av).cls,'statusWarn');
+assert.match(source,/cidade_simulado:cidade/);
+assert.match(source,/if\(termErr\)throw/);
+console.log('PASS: sintaxe, tempos, diagnóstico, índices, agendamento e termo');
