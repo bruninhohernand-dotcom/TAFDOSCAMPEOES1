@@ -294,7 +294,7 @@ body.staff-mode .wrap,body.staff-mode .topin{max-width:1490px}
     <div class="profPane" id="prof-tab-resultados" role="tabpanel">
        <div class="card profPanel"><div class="eyebrow">MAPA DE APROVAÇÃO • EVIDÊNCIAS E EVOLUÇÃO</div><h2>Resultado por prova do edital</h2><p class="small">Comparações somente quando exercício, unidade e modalidade forem compatíveis. Estimativas não garantem aprovação.</p><div class="profChooser"><label for="profMapStudent">Selecionar aluno</label><select id="profMapStudent" onchange="loadProfessorMap(this.value)"><option value="">Selecione um aluno</option></select></div><div id="profMapSummary" class="profMapSummary"><div class="muted">Escolha um aluno para consultar o mapa.</div></div><div id="profMapItems" class="profMapGrid"></div></div>
     </div>
-    <div class="profPane" id="prof-tab-agenda" role="tabpanel"><div class="card profPanel"><div class="profPanelHead"><div><div class="eyebrow">CALENDÁRIO DE TREINOS</div><h2>Planejamento semanal</h2><p class="small">Sessões dos treinos já publicados. O professor aprova alterações antes da próxima versão.</p></div><span class="tag">Programação aprovada</span></div><div id="profCalendar" class="profCalendar"><div class="muted">Carregando o calendário…</div></div></div></div>
+    <div class="profPane" id="prof-tab-agenda" role="tabpanel"><div class="card profPanel"><div class="profPanelHead"><div><div class="eyebrow">CALENDÁRIO DE TREINOS</div><h2>Planejamento semanal</h2><p class="small">Sessões dos treinos já publicados. O professor aprova alterações antes da próxima versão.</p></div><span class="tag">Programação aprovada</span></div><div id="profCalendar" class="profCalendar"><div class="muted">Carregando o calendário…</div></div></div><div class="card profPanel"><div class="profPanelHead"><div><h2>Solicitações de simulados</h2><p class="small">Solicitações dos alunos vinculados à sua equipe.</p></div><button class="btn" type="button" onclick="loadProfessorSimulations()">Atualizar</button></div><div id="profSimulations" class="list"><div class="muted">Carregando solicitações…</div></div></div></div>
     <div class="profPane" id="prof-tab-videos" role="tabpanel">
   <div class="card profPanel">
    <div class="profPanelHead"><div><div class="eyebrow">BIBLIOTECA DO PROFESSOR • V5.7.4.3</div><h2>Grave uma vez. Use em vários treinos.</h2><p class="small">Envie seu MP4 pelo celular ou computador. Assista e aprove a demonstração antes de vinculá-la a qualquer prescrição.</p></div><span class="tag gold" id="profVideoState">Biblioteca privada</span></div>
@@ -898,16 +898,19 @@ async function loadArea(){
  if(hasTrainingAccess())await loadPublishedTraining(aluno);
  else {$('#studentTrainingBox').classList.remove('show');$('#studentTrainingSessions').textContent='Seu diagnóstico é gratuito. A visualização dos treinos exige plano ativo ou acesso de teste.';}
  await loadAdaptiveIntelligence(aluno);
- let [{data:e},{data:a},{data:edital,error:edErr}]=await Promise.all([
+ let [{data:e,error:evalErr},{data:a,error:schedErr},{data:edital,error:edErr}]=await Promise.all([
   sb.from('avaliacoes').select('*').eq('aluno_id',aluno.id).order('criado_em',{ascending:false}),
   sb.from('agendamentos').select('*').eq('aluno_id',aluno.id).order('criado_em',{ascending:false}),
   sb.from('editais').select('*').eq('aluno_id',aluno.id).order('criado_em',{ascending:false}).limit(1).maybeSingle()
  ]);
  e=e||[];a=a||[];
+ if(evalErr||schedErr)toast('Algumas informações não puderam ser carregadas. Tente atualizar a área do aluno.');
  $('#myEval').textContent=e.length;$('#mySched').textContent=a.length;$('#myScore').textContent=e[0]?.score??'—';$('#myStatus').textContent=a[0]?.status||'Ativo';
  $('#myEvalList').innerHTML=e.length?e.map(x=>`<div class="item"><b>Score ${x.score}/100</b><div class="small">${new Date(x.criado_em).toLocaleString('pt-BR')} • Barra ${x.barra||0} • Abdominal ${x.abdominal||0} • Flexões ${x.flexao||0}</div></div>`).join(''):'<div class="muted">Nenhuma avaliação registrada.</div>';
  $('#mySchedList').innerHTML=a.length?a.map(x=>`<div class="item"><b>${esc(x.tipo||'Simulado')}</b><div class="small">${esc(x.data_simulado)} ${esc(x.hora_simulado||'')} • ${esc(x.cidade_simulado||'Cidade não registrada')} • ${esc(x.status)}</div></div>`).join(''):'<div class="muted">Nenhum agendamento.</div>';
- if(edErr){$('#editalResumo').textContent='Não foi possível carregar o edital.';return}
+ if(evalErr){$('#myEval').textContent='—';$('#myScore').textContent='—';$('#myEvalList').textContent='Não foi possível carregar suas avaliações.';}
+ if(schedErr){$('#mySched').textContent='—';$('#myStatus').textContent='—';$('#mySchedList').textContent='Não foi possível carregar seus agendamentos.';}
+ if(edErr){$('#editalStatus').textContent='Indisponível';$('#editalResumo').textContent='Não foi possível carregar o edital.';renderRequirements([],e[0]);renderSituation([],e[0]);return}
  if(!edital){$('#editalStatus').textContent='Sem edital';$('#editalResumo').textContent='Envie um edital em PDF na avaliação para iniciar a análise.';renderRequirements([],e[0]);renderSituation([],e[0]);return}
  let status=edital.status_analise||'pendente';$('#editalStatus').textContent=status.replaceAll('_',' ');
  $('#editalResumo').textContent=edital.resumo_taf||`${edital.nome_arquivo||'Edital enviado'} • ${status==='pendente'?'Aguardando análise.':'Análise registrada.'}`;
@@ -921,7 +924,7 @@ function showProfTab(tab){
  const chosen=allowed.includes(tab)?tab:'visao';
  document.querySelectorAll('.profPane').forEach(e=>e.classList.toggle('active',e.id==='prof-tab-'+chosen));
  document.querySelectorAll('[data-prof-tab]').forEach(e=>{const active=e.dataset.profTab===chosen;e.classList.toggle('active',active);e.setAttribute('aria-selected',String(active))});
- if(chosen==='agenda')loadProfessorCalendar();
+ if(chosen==='agenda'){loadProfessorCalendar();loadProfessorSimulations()}
  if(chosen==='videos')loadProfessorVideos();
 }
 function fillProfessorSelects(){
@@ -1009,6 +1012,45 @@ async function loadProfessorCalendar(){
   const {data:s,error:se}=await sb.from('treino_sessoes').select('treino_id,dia_semana,titulo,duracao_min,ordem').in('treino_id',ids).order('ordem');if(se)throw se;
   box.innerHTML=(s||[]).map(x=>{let t=ts.find(t=>t.id===x.treino_id);return `<div class="profCalEntry"><strong>${esc(x.dia_semana||'Dia a definir')}</strong><h3>${esc(x.titulo||'Sessão de treino')}</h3><div class="small">${esc(t?.alunos?.nome||'Aluno')} • ${esc(t?.titulo||'Treino')}</div><div class="small">${Number(x.duracao_min)||'—'} min • semana ${esc(t?.semana_inicio||'—')}</div></div>`}).join('')||'<div class="muted">Nenhuma sessão cadastrada para os treinos publicados.</div>';
  }catch(e){box.innerHTML=`<div class="notice">Falha ao carregar agenda: ${esc(e.message||e)}</div>`}
+}
+const simulationTransitions={aguardando:['confirmado','cancelado'],confirmado:['concluido','cancelado']};
+let professorSimulationRows=[],professorSimulationBusy=false;
+async function loadProfessorSimulations(){
+ const box=$('#profSimulations');if(!box||!session||!isStaff())return;
+ professorSimulationRows=[];
+ const userId=session.user.id;
+ const ids=[...adminAllowedAlunoIds];
+ box.textContent='Carregando solicitações…';
+ if(!ids.length){box.textContent='Nenhum aluno vinculado.';return}
+ try{
+  const {data,error}=await sb.from('agendamentos').select('id,aluno_id,data_simulado,hora_simulado,cidade_simulado,tipo,status').in('aluno_id',ids).order('data_simulado',{ascending:false}).limit(100);
+  if(!session||session.user.id!==userId||!isStaff())return;
+  if(error)throw error;
+  professorSimulationRows=data||[];
+  box.replaceChildren();
+  if(!professorSimulationRows.length){box.textContent='Nenhuma solicitação registrada.';return}
+  for(const a of professorSimulationRows){
+   const row=document.createElement('div');row.className='item';
+   const title=document.createElement('b');title.textContent=(adminCache.find(x=>x.id===a.aluno_id)?.nome||'Aluno')+' • '+(a.tipo||'Simulado');row.append(title);
+   const detail=document.createElement('p');detail.className='small';detail.textContent=[a.data_simulado,a.hora_simulado,a.cidade_simulado||'Cidade não registrada',a.status].filter(Boolean).join(' • ');row.append(detail);
+   const actions=document.createElement('div');actions.className='actions';
+   for(const next of simulationTransitions[a.status]||[]){const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=({confirmado:'Confirmar',concluido:'Concluir',cancelado:'Cancelar'})[next];button.onclick=()=>updateProfessorSimulation(a.id,next);actions.append(button)}
+   row.append(actions);box.append(row);
+  }
+ }catch(e){if(session?.user.id===userId&&isStaff())box.textContent='Não foi possível carregar os simulados: '+(e.message||e)}
+}
+async function updateProfessorSimulation(id,next){
+ if(professorSimulationBusy||!session||!isStaff())return;
+ const a=professorSimulationRows.find(x=>x.id===id);
+ if(!a||!adminAllowedAlunoIds.includes(a.aluno_id)||!(simulationTransitions[a.status]||[]).includes(next))return toast('Alteração não permitida.');
+ if(next==='cancelado'&&!window.confirm('Cancelar este agendamento?'))return;
+ professorSimulationBusy=true;
+ try{
+  const {data,error}=await sb.from('agendamentos').update({status:next}).eq('id',id).eq('aluno_id',a.aluno_id).eq('status',a.status).select('id').maybeSingle();
+  if(error)throw error;if(!data)throw new Error('A solicitação foi alterada ou não está mais disponível.');
+  toast('Situação do simulado atualizada.');await loadProfessorSimulations();
+ }catch(e){toast('Não foi possível atualizar: '+(e.message||e))}
+ finally{professorSimulationBusy=false}
 }
 const TAF_VIDEO_BUCKET='videos-professores-taf';
 const tafVids={items:[],busy:false,visualizados:new Set()};
