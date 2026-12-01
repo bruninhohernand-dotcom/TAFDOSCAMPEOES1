@@ -1,0 +1,20 @@
+name: Testes de regressão TAF
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regressao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar rotas de autenticação
+        run: node tests/auth-routes.cjs
+      - name: Validar parâmetros do manual de treino
+        run: node tests/pdf-parameters.cjs
