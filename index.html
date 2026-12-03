@@ -598,7 +598,7 @@ async function init(){
    if(event==='PASSWORD_RECOVERY'&&!inviteFlow){beginPasswordRecovery(s);return}
    if(event==='INITIAL_SESSION')return; // Validated explicitly below.
    if(!s){recoveryAuthorized=false;resetAuthState();if(recoveryActive){$('#recoverySave').disabled=true;go('recovery')}else go('home');return}
-   if(recoveryActive){session=s;if(inviteFlow)setTimeout(()=>prepareInvitePassword(),0);return}
+   if(recoveryActive){session=s;if(inviteFlow&&event==='SIGNED_IN'&&!authBusy)setTimeout(()=>prepareInvitePassword(),0);return}
    const changed=session?.user.id!==s.user.id;
    session=s;
    if(changed){appRole='pendente';appProfile=null;currentAluno=null;setAuthUI()}
