@@ -314,7 +314,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <div class="profPane" id="prof-tab-alunos" role="tabpanel">
       <div class="card profPanel"><div class="profPanelHead"><div><div class="eyebrow">CARTEIRA DE ALUNOS</div><h2>Alunos sob sua responsabilidade</h2><p class="small">Acesso restrito aos vínculos ativos do professor.</p></div><span id="profStudentCount" class="tag gold">—</span></div>
-        <div class="field"><label for="adminSearch">Pesquisar por nome ou concurso</label><input id="adminSearch" type="search" placeholder="Nome do aluno ou concurso" oninput="renderAdminList()"></div><div id="adminList" class="profStudentList"><div class="muted">Carregando alunos…</div></div><div id="profEdictReview" aria-live="polite" style="margin-top:18px"></div><div id="profComplianceBox" aria-live="polite" style="margin-top:18px"></div>
+        <div class="field"><label for="adminSearch">Pesquisar por nome ou concurso</label><input id="adminSearch" type="search" placeholder="Nome do aluno ou concurso" oninput="renderAdminList()"></div><div id="adminList" class="profStudentList"><div class="muted">Carregando alunos…</div></div><div id="adminLinks" class="card" hidden style="margin-top:18px"><div class="eyebrow">GESTÃO ADMINISTRATIVA</div><h3>Vínculos de professores e alunos</h3><p class="small">Somente o administrador pode atribuir ou remover vínculos. A remoção revoga o acesso do professor ao aluno.</p><div id="adminLinksBody" aria-live="polite"></div><button type="button" class="btn" onclick="loadAdminLinks()">Atualizar vínculos</button></div><div id="profEdictReview" aria-live="polite" style="margin-top:18px"></div><div id="profComplianceBox" aria-live="polite" style="margin-top:18px"></div>
       </div>
     </div>
     <div class="profPane" id="prof-tab-treinos" role="tabpanel">
@@ -399,7 +399,7 @@ function resetAuthState(){
  authRouteVersion++;session=null;appRole='visitante';appProfile=null;currentAluno=null;
  adminCache=[];adminAllowedAlunoIds=[];professorMeta=null;currentProfessor=null;
  selectedProfessorStudentId=null;currentPlanData=null;currentTrainingTrial=null;currentAITrainingId=null;
- $('#contract').textContent='';setAuthUI();
+ $('#contract').textContent='';const linkPanel=$('#adminLinks');if(linkPanel){linkPanel.hidden=true;$('#adminLinksBody').replaceChildren()}setAuthUI();
 }
 function go(id){
  if(typeof recoveryActive!=='undefined'&&recoveryActive)id='recovery';
@@ -1065,7 +1065,7 @@ async function loadAdmin(){
   $('#profWelcome').textContent='Bem-vindo, '+(professorMeta?.nome?.trim()||appProfile?.nome?.trim()||'Professor')+'!';
   $('#profLastUpdated').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   $('#aStudents').textContent=String(alunos.length);$('#profStudentCount').textContent=`${alunos.length} aluno(s)`;
-  fillProfessorSelects();if(!$('#profReportMonth').value)$('#profReportMonth').value=localYMD().slice(0,7);renderAdminList();
+  loadAdminLinks();fillProfessorSelects();if(!$('#profReportMonth').value)$('#profReportMonth').value=localYMD().slice(0,7);renderAdminList();
   if(!adminAllowedAlunoIds.length){$('#aEvals').textContent='0';$('#aAITrainings').textContent='0';$('#aAIWaiting').textContent='0';$('#aAdaptiveAlerts').textContent='0';$('#aVideosPending').textContent='—';$('#profQuickQueue').innerHTML='<div class="muted">Vincule alunos para começar.</div>';$('#profNotifications').innerHTML='<div class="muted">Nenhuma atividade disponível.</div>';$('#profCalendar').innerHTML='<div class="muted">Sem treinos publicados.</div>';return}
   const ids=adminAllowedAlunoIds;
   const [evalRes,trainRes]=await Promise.all([
@@ -1081,6 +1081,40 @@ async function loadAdmin(){
   await Promise.all([loadAIQueue(),loadAdaptiveAlerts()]);
   renderProfessorNotifications();
  }catch(e){console.error('Erro no painel do professor',e);$('#adminGate').style.display='block';$('#adminBody').style.display='none';$('#adminGate').textContent='Não foi possível carregar o Painel do Professor. '+(e.message||e)+' Confira as permissões da tabela professores e os vínculos.'}
+}
+let adminLinksTicket=0,adminLinkBusy=false;
+async function loadAdminLinks(){
+ const panel=$('#adminLinks'),body=$('#adminLinksBody');if(!panel||!body)return;
+ const ticket=++adminLinksTicket;
+ panel.hidden=appRole!=='admin'||!session;body.replaceChildren();if(panel.hidden)return;
+ const uid=session.user.id,valid=()=>ticket===adminLinksTicket&&session?.user.id===uid&&appRole==='admin';
+ body.textContent='Carregando vínculos…';
+ try{
+  const {data,error}=await sb.rpc('gestao_vinculos_taf');if(!valid())return;if(error)throw error;
+  const profs=data?.professores||[],links=data?.vinculos||[];body.replaceChildren();
+  const info=document.createElement('p');info.className='small';info.textContent=profs.filter(p=>p.habilitado).length+' professor(es) habilitado(s) · '+profs.filter(p=>!p.habilitado).length+' cadastro(s) sem acesso profissional confirmado';body.append(info);
+  for(const a of adminCache){
+   const row=document.createElement('div');row.className='item';const title=document.createElement('b');title.textContent=a.nome||'Aluno';row.append(title);
+   const active=links.filter(v=>v.aluno_id===a.id);
+   for(const v of active){
+    const p=profs.find(x=>x.id===v.professor_id),line=document.createElement('div');line.className='actions';const name=document.createElement('span');name.textContent=(p?.nome||'Professor')+(p?.habilitado?'':' (sem acesso)');line.append(name);
+    const btn=document.createElement('button');btn.type='button';btn.className='btn danger';btn.textContent='Remover vínculo';btn.onclick=()=>saveAdminLink(a.id,v.professor_id,false,btn);line.append(btn);row.append(line);
+   }
+   if(!active.length){const msg=document.createElement('p');msg.className='small';msg.textContent='Sem professor vinculado';row.append(msg)}
+   const candidates=profs.filter(p=>p.habilitado&&!active.some(v=>v.professor_id===p.id));
+   if(candidates.length){const select=document.createElement('select');select.setAttribute('aria-label','Professor para '+(a.nome||'aluno'));const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecione um professor';select.append(placeholder);for(const p of candidates){const opt=document.createElement('option');opt.value=p.id;opt.textContent=p.nome;select.append(opt)}
+   const field=document.createElement('div');field.className='field';field.append(select);row.append(field);const btn=document.createElement('button');btn.type='button';btn.className='btn gold';btn.textContent='Vincular professor';btn.onclick=()=>{if(!select.value)return toast('Selecione um professor.');saveAdminLink(a.id,select.value,true,btn)};row.append(btn)}
+   body.append(row);
+  }
+  if(!adminCache.length){const p=document.createElement('p');p.textContent='Nenhum aluno cadastrado.';body.append(p)}
+ }catch(e){if(valid())body.textContent='Falha ao carregar vínculos: '+(e.message||e)}
+}
+async function saveAdminLink(aluno,professor,ativo,button){
+ if(!session||appRole!=='admin'||adminLinkBusy||!adminAllowedAlunoIds.includes(aluno))return;
+ if(!ativo&&!window.confirm('Remover o acesso deste professor ao aluno?'))return;
+ adminLinkBusy=true;button.disabled=true;const uid=session.user.id;
+ try{const {error}=await sb.rpc('alterar_vinculo_taf',{p_aluno:aluno,p_professor:professor,p_ativo:ativo});if(error)throw error;if(session?.user.id===uid&&appRole==='admin'){toast(ativo?'Professor vinculado.':'Vínculo removido.');await loadAdminLinks()}}
+ catch(e){toast('Não foi possível alterar o vínculo: '+(e.message||e))}finally{adminLinkBusy=false;button.disabled=false}
 }
 function renderAdminList(){
  const q=($('#adminSearch')?.value||'').toLocaleLowerCase('pt-BR');
