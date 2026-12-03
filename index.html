@@ -191,6 +191,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <section id="planos" class="view"><div class="section"><div class="sectionTitle"><div><div class="eyebrow">PLANOS V5.8</div><h1>Escolha seu acompanhamento</h1><p>Você pode começar gratuitamente e evoluir para acompanhamento Online ou Full.</p></div></div><div class="notice" style="max-width:1050px;margin:0 auto 16px"><b>Lançamento piloto:</b> pagamentos automáticos em homologação. Os preços abaixo são referências dos planos; não realize pagamentos de teste com cartão real.</div><div class="freeStart"><div class="eyebrow">COMECE POR AQUI</div><h2>Avaliação inicial gratuita</h2><p class="muted">Crie sua conta, faça a avaliação inicial, envie seu edital e receba uma prévia do seu diagnóstico antes de escolher um plano.</p><button class="btn primary" onclick="startProtected('avaliacao')">FAZER AVALIAÇÃO GRATUITA →</button></div><div class="plansGrid"><div class="planCard"><div class="eyebrow">100% ONLINE</div><h2>TAF ONLINE</h2><div class="planPrice">R$ 99,90 <small>/mês</small></div><div class="planList"><div>Análise completa do edital</div><div>Edital × desempenho</div><div>Plano de treino individualizado</div><div>Treino semanal dentro da plataforma</div><div>PDF do planejamento</div><div>Demonstrações em vídeo dos exercícios</div><div>Correções e ajustes do professor</div><div>Canal de dúvidas + contato do professor</div><div>Histórico de evolução</div></div><button class="btn primary" onclick="selectPlan('ONLINE')">QUERO O ONLINE →</button></div><div class="planCard featured"><div class="planRibbon">MAIS COMPLETO</div><div class="eyebrow">ONLINE + PRESENCIAL</div><h2>TAF FULL</h2><div class="planPrice">R$ 169,90 <small>/mês</small></div><div class="planList"><div>Tudo do Plano Online</div><div>Professor responsável</div><div>2 treinos presenciais por semana*</div><div>Acompanhamento presencial conforme turma</div><div>Treinos e ajustes integrados à plataforma</div></div><button class="btn gold" onclick="selectPlan('FULL')">QUERO O FULL →</button><div class="cityNotice"><b>* Presencial conforme turma, professor, local e disponibilidade.</b></div></div></div><div class="referralBand"><div><div class="eyebrow">INDIQUE E GANHE</div><h3>10% OFF na próxima mensalidade</h3><div class="muted">Quando um amigo concluir o cadastro pelo seu link/código de indicação, você recebe 10% OFF. Um benefício por mensalidade; os demais ficam acumulados.</div></div><button class="btn gold" onclick="startProtected('area')">MEU CÓDIGO</button></div></div></section>
 <section id="auth" class="view"><div class="authGrid"><div class="card"><div class="eyebrow">JÁ SOU ALUNO</div><h2>Entrar</h2><div class="field"><label>E-mail</label><input id="loginEmail" type="email"></div><br><div class="field"><label>Senha</label><input id="loginPass" type="password"></div><div class="actions"><button class="btn primary" onclick="login()">Entrar</button><button id="recoveryRequest" class="btn ghost" type="button" onclick="requestPasswordReset()">Esqueci minha senha</button></div><p id="recoveryRequestStatus" class="small" role="status" aria-live="polite">Para recuperar a senha, informe seu e-mail acima.</p></div><div class="card"><div class="eyebrow">NOVO ALUNO</div><h2>Criar minha conta</h2><div class="formGrid"><div class="field full"><label>Nome completo</label><input id="regNome"></div><div class="field"><label>WhatsApp</label><input id="regWhats"></div><div class="field"><label>E-mail</label><input id="regEmail" type="email"></div><div class="field full"><label>Senha (mín. 6 caracteres)</label><input id="regPass" type="password"></div></div><div class="actions"><button class="btn primary" onclick="signup()">Criar conta</button></div><p class="small">Você receberá um e-mail para confirmar sua conta antes do primeiro acesso.</p><p class="small">Antes de cadastrar seus dados, consulte o <a href="privacidade.html" style="color:var(--gold2)">aviso de privacidade</a> e os <a href="termos-piloto.html" style="color:var(--gold2)">termos do piloto</a>.</p></div></div></section>
 <section id="recovery" class="view"><div class="formWrap"><div class="card"><div class="eyebrow">SEGURANÇA DA CONTA</div><h2>Definir nova senha</h2><p id="recoveryMessage" role="status" class="muted">Validando o link de recuperação...</p><div class="field"><label for="recoveryPassword">Nova senha (mín. 8 caracteres)</label><input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password"></div><br><div class="field"><label for="recoveryConfirm">Confirme a nova senha</label><input id="recoveryConfirm" type="password" minlength="8" autocomplete="new-password"></div><div class="actions"><button id="recoverySave" type="button" class="btn primary" onclick="saveRecoveryPassword()" disabled>Salvar nova senha</button><button type="button" class="btn" onclick="cancelRecovery()">Voltar ao login</button></div></div></div></section>
+<section id="teamPendingView" class="view"><div class="formWrap"><div class="card"><div class="eyebrow">TAF DOS CAMPEÕES · EQUIPE</div><h2 id="teamPendingTitle">Cadastro profissional em análise</h2><p id="teamPendingMessage" class="muted">Aguarde a aprovação de um gestor.</p><div class="actions"><button id="teamSetPassword" class="btn gold" type="button" onclick="prepareInvitePassword()" hidden>Definir minha senha</button><button class="btn" type="button" onclick="routeByRole(false)">Verificar situação</button><button class="btn" type="button" onclick="logout()">Sair</button></div></div></div></section>
 <section id="avaliacao" class="view"><div class="formWrap"><div class="formHead"><div class="eyebrow">PRÉ-AVALIAÇÃO</div><h1>Conheça seu ponto de partida</h1><p class="muted" id="stepLabel">Etapa 1 de 5</p><div class="progress" id="prog"></div></div><form id="evalForm" class="card" onsubmit="return false">
 <div class="step active"><h2>Dados e objetivo</h2><div class="formGrid"><div class="field full"><label>Nome *</label><input name="nome" required></div><div class="field"><label>WhatsApp *</label><input name="whatsapp" required></div><div class="field"><label>Idade *</label><input name="idade" type="number" min="14" max="90" required></div><div class="field"><label>Cidade</label><input name="cidade"></div><div class="field"><label>Estado</label><input name="estado" maxlength="2" placeholder="SP"></div><div class="field full"><label>Concurso / instituição</label><input name="concurso" placeholder="Ex.: PMESP, PMPE, GCM..."></div><div class="field full"><label>Edital em PDF (até 10 MB)</label><input name="edital" id="edital" type="file" accept="application/pdf"></div></div></div>
 <div class="step"><h2>Desempenho atual</h2><div class="formGrid">
@@ -298,7 +299,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     </div>
     <div class="profTabs" role="tablist" aria-label="Seções do painel">
       <button type="button" role="tab" class="active" data-prof-tab="visao" onclick="showProfTab('visao')">Visão geral</button>
-      <button type="button" role="tab" data-prof-tab="alunos" onclick="showProfTab('alunos')">Alunos</button>
+      <button type="button" role="tab" data-prof-tab="alunos" onclick="showProfTab('alunos')">Alunos</button><button id="teamTabButton" type="button" role="tab" data-prof-tab="equipe" onclick="showProfTab('equipe')" hidden>Equipe</button>
       <button type="button" role="tab" data-prof-tab="treinos" onclick="showProfTab('treinos')">Treinos IA</button>
       <button type="button" role="tab" data-prof-tab="resultados" onclick="showProfTab('resultados')">Mapa de aprovação</button>
       <button type="button" role="tab" data-prof-tab="agenda" onclick="showProfTab('agenda')">Calendário</button>
@@ -317,7 +318,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
         <div class="field"><label for="adminSearch">Pesquisar por nome ou concurso</label><input id="adminSearch" type="search" placeholder="Nome do aluno ou concurso" oninput="renderAdminList()"></div><div id="adminList" class="profStudentList"><div class="muted">Carregando alunos…</div></div><div id="adminLinks" class="card" hidden style="margin-top:18px"><div class="eyebrow">GESTÃO ADMINISTRATIVA</div><h3>Vínculos de professores e alunos</h3><p class="small">Somente o administrador pode atribuir ou remover vínculos. A remoção revoga o acesso do professor ao aluno.</p><div id="adminLinksBody" aria-live="polite"></div><button type="button" class="btn" onclick="loadAdminLinks()">Atualizar vínculos</button></div><div id="profEdictReview" aria-live="polite" style="margin-top:18px"></div><div id="profComplianceBox" aria-live="polite" style="margin-top:18px"></div>
       </div>
     </div>
-    <div class="profPane" id="prof-tab-treinos" role="tabpanel">
+    <div class="profPane" id="prof-tab-equipe" role="tabpanel">
+<div class="card profPanel"><div class="eyebrow">GESTÃO DE EQUIPE · V5.8.1</div><h2>Professores e coordenação</h2><p id="teamLevelLabel" class="small"></p><div id="teamStatus" role="status" aria-live="polite" class="notice">Carregando equipe…</div><div id="teamContent" hidden>
+<h3>Cadastrar professor</h3><p class="small">O profissional deve confirmar o e-mail, definir sua senha e aguardar aprovação. Confira o registro profissional antes de liberar o acesso.</p>
+<form id="teamInviteForm" onsubmit="event.preventDefault();inviteTeamProfessor()"><div class="formGrid">
+<div class="field full"><label for="teamName">Nome completo</label><input id="teamName" required minlength="2" maxlength="150" autocomplete="off"></div>
+<div class="field"><label for="teamEmail">E-mail profissional</label><input id="teamEmail" type="email" required maxlength="254" autocomplete="off"></div>
+<div class="field"><label for="teamPhone">WhatsApp profissional</label><input id="teamPhone" type="tel" required minlength="8" maxlength="30"></div>
+<div class="field"><label for="teamCref">Registro CREF</label><input id="teamCref" required minlength="3" maxlength="60" placeholder="Número e região"></div>
+<div class="field"><label for="teamSpecialty">Especialidade</label><input id="teamSpecialty" maxlength="200" placeholder="Preparação para TAF"></div></div><div class="actions"><button id="teamInviteButton" type="submit" class="btn primary">Cadastrar e enviar convite</button><button class="btn" type="button" onclick="loadTeamPanel()">Atualizar equipe</button></div></form>
+<h3>Convites pendentes</h3><div id="teamPendingList" class="list"></div>
+<h3>Professores cadastrados</h3><div id="teamProfessorList" class="list"></div>
+<h3>Vincular alunos</h3><p class="small">A coordenação gerencia vínculos de professores comuns, sem receber acesso aos dados clínicos ou financeiros dos alunos por esse motivo.</p><div id="teamLinkList" class="list"></div>
+<h3>Histórico de alterações</h3><div id="teamAuditList" class="list"></div></div></div></div>
+<div class="profPane" id="prof-tab-treinos" role="tabpanel">
        <div class="profTwoCols">
        <div class="card profPanel"><div class="eyebrow">PRESCRIÇÃO E FICHAS DIDÁTICAS</div><h2>Treinos em revisão e publicados</h2><p class="small">Abra um treino para revisar ou complementar as fichas de execução dos exercícios. Somente treinos publicados são exibidos ao aluno.</p><div id="aiTrainingQueue" class="aiQueue"><div class="muted">Carregando rascunhos…</div></div></div>
        <div class="card profPanel"><div class="eyebrow">REVISÃO PROFISSIONAL</div><h2>Como funciona</h2><div class="profSteps"><div><span>01</span> IA considera edital, avaliação, prontidão e disponibilidade.</div><div><span>02</span> Professor recebe plano e fontes científicas.</div><div><span>03</span> Professor edita ou regenera, aprova e publica.</div></div><div class="notice">Referências científicas e análises técnicas não aparecem no painel do aluno.</div></div>
@@ -359,7 +373,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </section>
 <section id="termo" class="view"><div class="section"><div class="sectionTitle noPrint"><div><div class="eyebrow">TERMO</div><h1>Participação no simulado</h1></div><button class="btn" onclick="window.print()">Imprimir / salvar PDF</button></div><div class="contract" id="contract"></div></div></section>
 </main></div>
-<footer class="footer"><div class="wrap footerIn"><div><b style="color:var(--gold2)">TAF DOS CAMPEÕES • V5.8</b><div class="small">Disciplina hoje. Resultados sempre.</div><p class="small"><a style="color:var(--gold2)" href="privacidade.html">Privacidade e dados pessoais</a> · <a style="color:var(--gold2)" href="termos-piloto.html">Termos do piloto</a></p></div><div><a style="color:#ff65d0" href="https://www.instagram.com/tafdoscampeoes/" target="_blank" rel="noopener">@tafdoscampeoes ↗</a><div class="small">Preparação para Teste de Aptidão Física</div></div></div></footer><div class="toast" id="toast"></div>
+<footer class="footer"><div class="wrap footerIn"><div><b style="color:var(--gold2)">TAF DOS CAMPEÕES • V5.8.1</b><div class="small">Disciplina hoje. Resultados sempre.</div><p class="small"><a style="color:var(--gold2)" href="privacidade.html">Privacidade e dados pessoais</a> · <a style="color:var(--gold2)" href="termos-piloto.html">Termos do piloto</a></p></div><div><a style="color:#ff65d0" href="https://www.instagram.com/tafdoscampeoes/" target="_blank" rel="noopener">@tafdoscampeoes ↗</a><div class="small">Preparação para Teste de Aptidão Física</div></div></div></footer><div class="toast" id="toast"></div>
 
 <dialog id="v574NotesDialog" class="v574Modal" aria-labelledby="v574NoteTitle">
  <span class="eyebrow">MEU REGISTRO</span><h3 id="v574NoteTitle">Como foi o exercício?</h3>
@@ -394,12 +408,13 @@ function isStaff(){return appRole==='admin'||appRole==='treinador'}
 function toggleMobileNav(){const nav=$('#nav'),btn=$('#menuToggle');const open=nav.classList.toggle('mobileOpen');btn.setAttribute('aria-expanded',String(open))}
 const protectedViews=new Set(['area','admin','avaliacao','simulado','termo']);
 let pendingView=null,authBusy=false;
-let recoveryActive=new URLSearchParams(location.search).get('recuperar')==='1',recoveryAuthorized=false;
+let inviteFlow=new URLSearchParams(location.search).get('convite')==='1';
+let recoveryActive=inviteFlow||new URLSearchParams(location.search).get('recuperar')==='1',recoveryAuthorized=false;
 function resetAuthState(){
  authRouteVersion++;session=null;appRole='visitante';appProfile=null;currentAluno=null;
  adminCache=[];adminAllowedAlunoIds=[];professorMeta=null;currentProfessor=null;
  selectedProfessorStudentId=null;currentPlanData=null;currentTrainingTrial=null;currentAITrainingId=null;
- $('#contract').textContent='';const linkPanel=$('#adminLinks');if(linkPanel){linkPanel.hidden=true;$('#adminLinksBody').replaceChildren()}setAuthUI();
+ $('#contract').textContent='';clearTeamAccess();const linkPanel=$('#adminLinks');if(linkPanel){linkPanel.hidden=true;$('#adminLinksBody').replaceChildren()}setAuthUI();
 }
 function go(id){
  if(typeof recoveryActive!=='undefined'&&recoveryActive)id='recovery';
@@ -458,6 +473,7 @@ async function routeByRole(allowStudentCreation=false){
   if(ticket!==authRouteVersion)return;
   if(role==='treinador'||role==='admin'){currentAluno=null;go('admin');return}
   if(role==='aluno'){const a=await ensureStudent();if(!a){go('auth');toast('Não foi possível carregar seu cadastro de aluno.');return}if(ticket!==authRouteVersion)return;const target=pendingView;pendingView=null;go(target&&target!=='admin'?target:'area');return}
+  if(['professor_pendente','professor_suspenso'].includes(appProfile?.tipo)){showTeamPending(appProfile.tipo);return}
   go('auth');toast('Conta sem perfil liberado. Verifique o cadastro em perfis no Supabase.');
  }catch(err){console.error('Falha no redirecionamento por perfil',err);go('auth');toast(err.message||'Não foi possível confirmar as permissões.');}
 }
@@ -485,13 +501,31 @@ async function requestPasswordReset(){
   }else report('Não foi possível solicitar o link. Confira o e-mail e tente novamente mais tarde.');
  }finally{authBusy=false;button.disabled=false;button.textContent='Esqueci minha senha'}
 }
+function showTeamPending(tipo){
+ const suspended=tipo==='professor_suspenso';
+ $('#teamPendingTitle').textContent=suspended?'Acesso profissional suspenso':'Cadastro profissional em análise';
+ $('#teamPendingMessage').textContent=suspended?'Entre em contato com o administrador ou coordenador.':'Confirme seu e-mail, defina sua senha se necessário e aguarde a aprovação do responsável.';
+ $('#teamSetPassword').hidden=suspended;
+ go('teamPendingView');
+}
+async function prepareInvitePassword(){
+ if(!session)return toast('Abra o convite ou entre na sua conta.');
+ const uid=session.user.id;
+ try{
+  const {data,error}=await sb.rpc('equipe_status_convite');
+  if(session?.user.id!==uid)return;
+  if(error||data!==true)throw new Error('Convite inválido ou não confirmado.');
+  inviteFlow=true;beginPasswordRecovery(session);
+  $('#recoveryMessage').textContent='Convite confirmado. Defina sua senha de acesso profissional. Após salvar, aguarde aprovação da equipe.';
+ }catch(e){toast(e.message||'Não foi possível validar o convite.');if(inviteFlow){$('#recoveryMessage').textContent='Convite inválido ou expirado. Fale com a equipe.';go('recovery')}}
+}
 function beginPasswordRecovery(s){
  authRouteVersion++;recoveryActive=true;recoveryAuthorized=!!s?.user;session=s||null;
  appRole='pendente';appProfile=null;currentAluno=null;pendingView=null;setAuthUI();
  $('#recoveryMessage').textContent=recoveryAuthorized?'Link validado. Escolha uma nova senha.':'Link inválido ou expirado. Solicite outro.';
  $('#recoverySave').disabled=!recoveryAuthorized;go('recovery');
 }
-function clearRecoveryUrl(){const u=new URL(location.href);u.searchParams.delete('recuperar');u.hash='';history.replaceState(null,'',u.pathname+u.search)}
+function clearRecoveryUrl(){const u=new URL(location.href);u.searchParams.delete('recuperar');u.searchParams.delete('convite');inviteFlow=false;u.hash='';history.replaceState(null,'',u.pathname+u.search);}
 async function cancelRecovery(){
  if(authBusy)return;authBusy=true;
  try{if(session){const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error}
@@ -561,10 +595,10 @@ async function init(){
  initProg();
  // Register first so sign-out and refreshed tokens cannot be missed during startup.
  sb.auth.onAuthStateChange((event,s)=>{
-   if(event==='PASSWORD_RECOVERY'){beginPasswordRecovery(s);return}
+   if(event==='PASSWORD_RECOVERY'&&!inviteFlow){beginPasswordRecovery(s);return}
    if(event==='INITIAL_SESSION')return; // Validated explicitly below.
    if(!s){recoveryAuthorized=false;resetAuthState();if(recoveryActive){$('#recoverySave').disabled=true;go('recovery')}else go('home');return}
-   if(recoveryActive){session=s;return}
+   if(recoveryActive){session=s;if(inviteFlow)setTimeout(()=>prepareInvitePassword(),0);return}
    const changed=session?.user.id!==s.user.id;
    session=s;
    if(changed){appRole='pendente';appProfile=null;currentAluno=null;setAuthUI()}
@@ -575,7 +609,7 @@ async function init(){
    if(data?.session){
      const {data:userData,error:userError}=await sb.auth.getUser();
      if(userError||!userData.user)throw userError||new Error('Sessão inválida.');
-     session={...data.session,user:userData.user};if(recoveryActive){if(!recoveryAuthorized){$('#recoveryMessage').textContent='Link inválido ou expirado. Solicite outro.';go('recovery')}else go('recovery')}else await routeByRole(true);
+     session={...data.session,user:userData.user};if(inviteFlow){await prepareInvitePassword()}else if(recoveryActive){if(!recoveryAuthorized){$('#recoveryMessage').textContent='Link inválido ou expirado. Solicite outro.';go('recovery')}else go('recovery')}else await routeByRole(true);
    }else{resetAuthState();if(recoveryActive){$('#recoveryMessage').textContent='Link inválido ou expirado. Solicite outro.';go('recovery')}}
  }catch(err){resetAuthState();go('auth');toast('Entre novamente para confirmar sua sessão.');}
 
@@ -1017,12 +1051,12 @@ async function loadArea(){
  renderSituation(reqs||[],e[0]);
 }
 function showProfTab(tab){
- const allowed=['visao','alunos','treinos','resultados','agenda','videos','ferramentas'];
+ const allowed=['visao','alunos','treinos','resultados','agenda','videos','ferramentas'];if(['admin','coordenador'].includes(teamLevel))allowed.push('equipe');
  const chosen=allowed.includes(tab)?tab:'visao';
  document.querySelectorAll('.profPane').forEach(e=>e.classList.toggle('active',e.id==='prof-tab-'+chosen));
  document.querySelectorAll('[data-prof-tab]').forEach(e=>{const active=e.dataset.profTab===chosen;e.classList.toggle('active',active);e.setAttribute('aria-selected',String(active))});
  if(chosen==='agenda'){loadProfessorCalendar();loadProfessorSimulations()}
- if(chosen==='videos')loadProfessorVideos();
+ if(chosen==='videos')loadProfessorVideos();if(chosen==='equipe')loadTeamPanel();
 }
 function fillProfessorSelects(){
  const selects=['#profMapStudent','#profReportStudent','#profAltStudent'];
@@ -1065,7 +1099,7 @@ async function loadAdmin(){
   $('#profWelcome').textContent='Bem-vindo, '+(professorMeta?.nome?.trim()||appProfile?.nome?.trim()||'Professor')+'!';
   $('#profLastUpdated').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   $('#aStudents').textContent=String(alunos.length);$('#profStudentCount').textContent=`${alunos.length} aluno(s)`;
-  loadAdminLinks();fillProfessorSelects();if(!$('#profReportMonth').value)$('#profReportMonth').value=localYMD().slice(0,7);renderAdminList();
+  loadTeamAccess();fillProfessorSelects();if(!$('#profReportMonth').value)$('#profReportMonth').value=localYMD().slice(0,7);renderAdminList();
   if(!adminAllowedAlunoIds.length){$('#aEvals').textContent='0';$('#aAITrainings').textContent='0';$('#aAIWaiting').textContent='0';$('#aAdaptiveAlerts').textContent='0';$('#aVideosPending').textContent='—';$('#profQuickQueue').innerHTML='<div class="muted">Vincule alunos para começar.</div>';$('#profNotifications').innerHTML='<div class="muted">Nenhuma atividade disponível.</div>';$('#profCalendar').innerHTML='<div class="muted">Sem treinos publicados.</div>';return}
   const ids=adminAllowedAlunoIds;
   const [evalRes,trainRes]=await Promise.all([
@@ -1081,6 +1115,66 @@ async function loadAdmin(){
   await Promise.all([loadAIQueue(),loadAdaptiveAlerts()]);
   renderProfessorNotifications();
  }catch(e){console.error('Erro no painel do professor',e);$('#adminGate').style.display='block';$('#adminBody').style.display='none';$('#adminGate').textContent='Não foi possível carregar o Painel do Professor. '+(e.message||e)+' Confira as permissões da tabela professores e os vínculos.'}
+}
+let teamLevel='nenhum',teamTicket=0,teamBusy=false;
+function clearTeamAccess(){teamLevel='nenhum';teamTicket++;const b=$('#teamTabButton');if(b)b.hidden=true;const c=$('#teamContent');if(c)c.hidden=true;for(const id of ['teamPendingList','teamProfessorList','teamLinkList','teamAuditList'])$('#'+id)?.replaceChildren();$('#teamInviteForm')?.reset()}
+async function loadTeamAccess(){
+ const uid=session?.user.id;if(!uid||!isStaff())return clearTeamAccess();
+ try{const {data,error}=await sb.rpc('nivel_gestao_equipe');if(session?.user.id!==uid||!isStaff())return;if(error)throw error;
+ teamLevel=['admin','coordenador'].includes(data)?data:'nenhum';$('#teamTabButton').hidden=teamLevel==='nenhum';
+ if(teamLevel==='nenhum'&&$('#prof-tab-equipe').classList.contains('active'))showProfTab('visao');
+ }catch(e){clearTeamAccess();console.warn('Permissão de equipe indisponível.')}
+}
+function teamItem(parent,title,detail){const item=document.createElement('div');item.className='item';const b=document.createElement('b');b.textContent=title;item.append(b);const p=document.createElement('p');p.className='small';p.textContent=detail;item.append(p);parent.append(item);return item}
+function teamButton(parent,label,fn,kind='btn'){const b=document.createElement('button');b.type='button';b.className=kind;b.textContent=label;b.onclick=()=>fn(b);parent.append(b);return b}
+function teamSelect(parent,options,placeholder){const field=document.createElement('div');field.className='field';const select=document.createElement('select');select.setAttribute('aria-label',placeholder);const empty=document.createElement('option');empty.value='';empty.textContent=placeholder;select.append(empty);for(const o of options){const el=document.createElement('option');el.value=o.id;el.textContent=o.nome;select.append(el)}field.append(select);parent.append(field);return select}
+async function loadTeamPanel(){
+ if(!session||!['admin','coordenador'].includes(teamLevel))return;
+ const uid=session.user.id,ticket=++teamTicket,valid=()=>session?.user.id===uid&&ticket===teamTicket&&isStaff();
+ $('#teamStatus').textContent='Consultando equipe…';$('#teamContent').hidden=true;
+ try{
+ const {data,error}=await sb.rpc('listar_equipe_taf');if(!valid())return;if(error)throw error;
+ teamLevel=data.nivel;$('#teamLevelLabel').textContent=teamLevel==='admin'?'Administrador geral — controle de coordenação':'Professor coordenador — gestão de equipe sem acesso financeiro';
+ const ps=data.professores||[],cs=data.convites||[],as=data.alunos||[],vs=data.vinculos||[];
+ const pending=$('#teamPendingList'),profs=$('#teamProfessorList'),links=$('#teamLinkList'),audit=$('#teamAuditList');
+ for(const el of [pending,profs,links,audit])el.replaceChildren();
+ for(const c of cs){const item=teamItem(pending,c.nome,c.email+' • CREF '+c.cref+' • '+(c.pronto?'E-mail confirmado e senha definida':'Aguardando confirmação ou senha'));if(c.pronto)teamButton(item,'Aprovar professor',b=>{if(window.confirm('Você conferiu o CREF e autoriza a mudança desta conta para professor?'))teamAction('aprovar_professor_equipe',{p_email:c.email},b)},'btn gold')}
+ if(!cs.length)pending.textContent='Nenhum convite pendente.';
+ for(const p of ps){const item=teamItem(profs,p.nome,[p.tipo==='admin'?'Administrador':p.coordenador?'Coordenador':'Professor',p.habilitado?'Acesso habilitado':p.tipo==='professor_suspenso'?'Suspenso':'Sem conta profissional habilitada',p.cref?'CREF '+p.cref:'CREF não informado'].join(' • '));
+ const actions=document.createElement('div');actions.className='actions';item.append(actions);
+ if(p.gerenciavel){if(p.tipo==='treinador')teamButton(actions,'Suspender',b=>{if(window.confirm('Suspender o acesso profissional deste professor?'))teamAction('editar_professor_equipe',{p_professor:p.id,p_acao:'suspender'},b)},'btn danger');
+ else if(p.tipo==='professor_suspenso')teamButton(actions,'Reativar',b=>teamAction('editar_professor_equipe',{p_professor:p.id,p_acao:'reativar'},b));
+ if(teamLevel==='admin'&&p.habilitado&&p.tipo==='treinador')teamButton(actions,p.coordenador?'Retirar coordenação':'Tornar coordenador',b=>{if(window.confirm('Confirma a alteração de permissão?'))teamAction('editar_professor_equipe',{p_professor:p.id,p_acao:p.coordenador?'professor':'coordenador'},b)},'btn gold')}
+ }
+ if(!ps.length)profs.textContent='Nenhum professor cadastrado.';
+ const manageable=p=>teamLevel==='admin'||(p.tipo==='treinador'&&!p.coordenador);
+ for(const a of as){const item=teamItem(links,a.nome,'Vínculos profissionais');const current=vs.filter(v=>v.aluno_id===a.id);
+ for(const v of current){const p=ps.find(x=>x.id===v.professor_id);const line=document.createElement('div');line.className='actions';const label=document.createElement('span');label.textContent=p?.nome||'Professor';line.append(label);if(p&&manageable(p))teamButton(line,'Remover',b=>{if(window.confirm('Revogar acesso deste professor ao aluno?'))teamAction('vincular_equipe_taf',{p_aluno:a.id,p_professor:p.id,p_ativo:false},b)},'btn danger');item.append(line)}
+ if(!current.length){const n=document.createElement('p');n.className='small';n.textContent='Sem vínculo';item.append(n)}
+ const choices=ps.filter(p=>p.habilitado&&manageable(p)&&!current.some(v=>v.professor_id===p.id));
+ if(choices.length){const select=teamSelect(item,choices,'Selecione um professor');teamButton(item,'Vincular professor',b=>{if(!select.value)return toast('Selecione um professor.');teamAction('vincular_equipe_taf',{p_aluno:a.id,p_professor:select.value,p_ativo:true},b)},'btn gold')}
+ }
+ if(!as.length)links.textContent='Nenhum aluno cadastrado.';
+ for(const h of data.historico||[])teamItem(audit,h.acao,new Date(h.criado_em).toLocaleString('pt-BR')+' • '+h.alvo);
+ if(!data.historico?.length)audit.textContent='Sem alterações registradas.';
+ $('#teamStatus').textContent='Equipe carregada. As permissões são verificadas no servidor.';$('#teamContent').hidden=false;
+ }catch(e){if(valid()){$('#teamStatus').textContent='Não foi possível carregar a equipe: '+(e.message||e);$('#teamContent').hidden=true}}
+}
+async function teamAction(rpc,args,b){
+ if(teamBusy||!session||!['admin','coordenador'].includes(teamLevel))return;
+ teamBusy=true;b.disabled=true;const uid=session.user.id;
+ try{const {error}=await sb.rpc(rpc,args);if(error)throw error;if(session?.user.id===uid){toast('Alteração registrada.');await loadTeamPanel()}}catch(e){toast(e.message||'Não foi possível concluir.')}finally{teamBusy=false;b.disabled=false}
+}
+async function inviteTeamProfessor(){
+ if(teamBusy||!session||!['admin','coordenador'].includes(teamLevel)||!$('#teamInviteForm').reportValidity())return;
+ const b=$('#teamInviteButton'),uid=session.user.id;teamBusy=true;b.disabled=true;
+ const body={nome:$('#teamName').value.trim(),email:$('#teamEmail').value.trim(),whatsapp:$('#teamPhone').value.trim(),cref:$('#teamCref').value.trim(),especialidade:$('#teamSpecialty').value.trim()};
+ try{
+ const {data,error}=await sb.functions.invoke('convidar-professor-taf',{body});
+ if(error){let msg=error.message;try{const payload=await error.context?.json?.();if(payload?.error)msg=payload.error}catch{}throw new Error(msg)}
+ if(!data?.ok)throw new Error(data?.error||'Falha no cadastro.');
+ if(session?.user.id===uid){$('#teamInviteForm').reset();await loadTeamPanel();$('#teamStatus').textContent=data.mensagem||'Cadastro registrado.';toast(data.mensagem||'Cadastro registrado.')}
+ }catch(e){toast(e.message||'Não foi possível enviar convite.')}finally{teamBusy=false;b.disabled=false}
 }
 let adminLinksTicket=0,adminLinkBusy=false;
 async function loadAdminLinks(){
